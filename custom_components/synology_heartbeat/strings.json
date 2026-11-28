@@ -1,0 +1,92 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Synology NAS Heartbeat",
+        "data": {
+          "webhook_id": "Webhook ID",
+          "offline_minutes": "Offline after (minutes)",
+          "low_space_percent": "Low space below (percent free)"
+        },
+        "data_description": {
+          "webhook_id": "Keep the generated ID, or enter an existing webhook ID. This is not the end of a hooks.nabu.casa address."
+        }
+      }
+    },
+    "error": {
+      "invalid_webhook_id": "Enter a webhook ID (at least 16 characters), not a URL.",
+      "name_in_use": "A NAS with this name already exists."
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "add_nas": "Approve a new NAS",
+          "edit_nas": "Edit a NAS",
+          "settings": "Settings",
+          "show_url": "Show the webhook URL"
+        }
+      },
+      "add_nas": {
+        "title": "Approve a new NAS",
+        "data": {
+          "hostname": "Hostname that reported",
+          "target": "What to do",
+          "name": "Display name (new NAS only)"
+        }
+      },
+      "edit_nas": {
+        "title": "Edit a NAS",
+        "data": {
+          "nas": "NAS"
+        }
+      },
+      "edit_details": {
+        "title": "Edit a NAS",
+        "data": {
+          "name": "Display name",
+          "hostnames": "Hostnames (comma separated)"
+        }
+      },
+      "settings": {
+        "title": "Settings",
+        "data": {
+          "webhook_id": "Webhook ID",
+          "offline_minutes": "Offline after (minutes)",
+          "low_space_percent": "Low space below (percent free)"
+        },
+        "data_description": {
+          "webhook_id": "Keep the generated ID, or enter an existing webhook ID. This is not the end of a hooks.nabu.casa address."
+        }
+      },
+      "show_url": {
+        "title": "Webhook URL",
+        "description": "Put this in HOOK_URL in the NAS script. Treat it like a password.\n\n`{url}`"
+      }
+    },
+    "error": {
+      "invalid_webhook_id": "Enter a webhook ID (at least 16 characters), not a URL.",
+      "name_in_use": "A NAS with this name already exists."
+    },
+    "abort": {
+      "nothing_waiting": "No unknown NAS has reported yet. Run the script on the NAS, then try again.",
+      "dismissed": "Dismissed. It will be listed again if it reports again."
+    }
+  },
+  "services": {
+    "report": {
+      "name": "Report heartbeat",
+      "description": "Process a heartbeat payload, the same as if it arrived on the webhook.",
+      "fields": {
+        "payload": {
+          "name": "Payload",
+          "description": "The JSON body sent by the NAS script."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "domain": "synology_heartbeat",
+  "name": "Synology NAS Heartbeat",
+  "after_dependencies": ["cloud"],
+  "codeowners": ["@jkleupen"],
+  "config_flow": true,
+  "dependencies": ["webhook"],
+  "documentation": "https://github.com/jkleupen/ha-synology-heartbeat",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/jkleupen/ha-synology-heartbeat/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

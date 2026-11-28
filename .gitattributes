@@ -1,0 +1,2 @@
+# The NAS script must keep Unix line endings, even when checked out on Windows.
+*.sh text eol=lf
