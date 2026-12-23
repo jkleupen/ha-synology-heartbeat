@@ -42,7 +42,15 @@ if [ ! -f "$CACHE" ] || [ -n "$(find "$CACHE" -mmin +360 2>/dev/null)" ]; then
 fi
 DSMUP=$(cut -d'|' -f1 "$CACHE"); PKGUP=$(cut -d'|' -f2 "$CACHE"); PKGINFO=$(cut -d'|' -f3- "$CACHE")
 
-PAYLOAD="{\"name\":\"$NAME\",\"dsm\":\"$DSM\",\"uptime\":$UPTIME,\"vol_mounted\":$MOUNTED,\"vol_size_kb\":$SIZE,\"vol_used_kb\":$USED,\"vol_avail_kb\":$AVAIL,\"dsm_update\":\"$DSMUP\",\"pkg_update\":\"$PKGUP\",\"pkg_info\":\"$PKGINFO\"}"
+# Battery backup (UPS) on USB, if any. All values stay empty without one.
+UPS=$(/usr/bin/upsc ups@localhost 2>/dev/null)
+ups_value() { echo "$UPS" | awk -F': ' -v k="$1" '$1==k{print $2; exit}' | tr -d '"\\' | cut -c1-60; }
+ups_number() { V=$(ups_value "$1" | grep -E '^[0-9]+(\.[0-9]+)?$'); echo "${V:-null}"; }
+UPSSTATUS=$(ups_value ups.status)
+UPSMODEL=$(ups_value ups.model)
+UPSJSON="\"ups_status\":\"$UPSSTATUS\",\"ups_model\":\"$UPSMODEL\",\"ups_charge\":$(ups_number battery.charge),\"ups_runtime_s\":$(ups_number battery.runtime),\"ups_load\":$(ups_number ups.load)"
+
+PAYLOAD="{\"name\":\"$NAME\",\"dsm\":\"$DSM\",\"uptime\":$UPTIME,\"vol_mounted\":$MOUNTED,\"vol_size_kb\":$SIZE,\"vol_used_kb\":$USED,\"vol_avail_kb\":$AVAIL,\"dsm_update\":\"$DSMUP\",\"pkg_update\":\"$PKGUP\",\"pkg_info\":\"$PKGINFO\",$UPSJSON}"
 
 for TRY in 1 2 3; do
   HTTP=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "$HOOK_URL")

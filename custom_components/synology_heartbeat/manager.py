@@ -24,6 +24,8 @@ from .const import (
     EVENT_NEW_NAS,
     EVENT_OFFLINE,
     EVENT_ONLINE,
+    EVENT_ON_BATTERY,
+    EVENT_POWER_RESTORED,
     EVENT_UPDATES,
     EVENT_VOLUME_PROBLEM,
     MAX_PENDING,
@@ -136,6 +138,18 @@ class HeartbeatManager:
             self.hass.bus.async_fire(EVENT_VOLUME_PROBLEM, base)
         if self.is_low(new) and not self.is_low(old):
             self.hass.bus.async_fire(EVENT_LOW_SPACE, {**base, "free_percent": new["free_pct"]})
+        # The latch survives unreadable polls, so each outage alerts once.
+        on_battery = new.get("on_battery")
+        if on_battery is not None and on_battery != old.get("battery_alerted", False):
+            new["battery_alerted"] = on_battery
+            self.hass.bus.async_fire(
+                EVENT_ON_BATTERY if on_battery else EVENT_POWER_RESTORED,
+                {
+                    **base,
+                    "charge": new.get("ups_charge"),
+                    "runtime_minutes": new.get("ups_runtime"),
+                },
+            )
         if has_updates(new) and new.get("updates") != old.get("updates"):
             self.hass.bus.async_fire(
                 EVENT_UPDATES,
@@ -179,11 +193,13 @@ class HeartbeatManager:
         offline = names(lambda r: bool(r.get("offline")))
         volume = names(lambda r: r.get("mounted") is False)
         low = names(self.is_low)
+        battery = names(lambda r: r.get("on_battery") is True)
         return {
-            "problem_count": len(set(offline) | set(volume) | set(low)),
+            "problem_count": len(set(offline) | set(volume) | set(low) | set(battery)),
             "offline": offline,
             "volume_problem": volume,
             "low_space": low,
+            "on_battery": battery,
             "updates": names(has_updates),
             "updates_message": self.updates_message(),
             "waiting_for_approval": sorted(self.pending),

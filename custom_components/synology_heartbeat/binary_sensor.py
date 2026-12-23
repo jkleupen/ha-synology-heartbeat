@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from .entity import NasEntity
 from .parser import has_updates
@@ -20,6 +20,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             UpdateAvailableSensor(manager, nas_id, "update_available"),
         ]
     async_add_entities(entities)
+
+    known: set[str] = set()
+
+    @callback
+    def add_ups() -> None:
+        new: list = []
+        for nas_id in manager.devices:
+            if nas_id in known or not manager.records.get(nas_id, {}).get("has_ups"):
+                continue
+            known.add(nas_id)
+            new.append(OnBatterySensor(manager, nas_id, "on_battery"))
+        if new:
+            async_add_entities(new)
+
+    add_ups()
+    entry.async_on_unload(manager.async_add_listener(add_ups))
 
 
 class ConnectivitySensor(NasEntity, BinarySensorEntity):
@@ -38,6 +54,15 @@ class VolumeProblemSensor(NasEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool | None:
         return not self.record["mounted"] if "mounted" in self.record else None
+
+
+class OnBatterySensor(NasEntity, BinarySensorEntity):
+    _attr_name = "On battery"
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.record.get("on_battery")
 
 
 class UpdateAvailableSensor(NasEntity, BinarySensorEntity):

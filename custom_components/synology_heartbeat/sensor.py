@@ -6,8 +6,8 @@ from datetime import datetime, timezone
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE
-from homeassistant.core import HomeAssistant
+from homeassistant.const import PERCENTAGE, UnitOfTime
+from homeassistant.core import HomeAssistant, callback
 
 from .entity import NasEntity, SummaryEntity
 
@@ -23,6 +23,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             UpdatesSensor(manager, nas_id, "updates"),
         ]
     async_add_entities(entities)
+
+    # UPS entities only for a NAS that has reported a battery backup.
+    known: set[str] = set()
+
+    @callback
+    def add_ups() -> None:
+        new: list = []
+        for nas_id in manager.devices:
+            if nas_id in known or not manager.records.get(nas_id, {}).get("has_ups"):
+                continue
+            known.add(nas_id)
+            new += [
+                UpsStatusSensor(manager, nas_id, "ups_status"),
+                UpsChargeSensor(manager, nas_id, "ups_charge"),
+                UpsRuntimeSensor(manager, nas_id, "ups_runtime"),
+                UpsLoadSensor(manager, nas_id, "ups_load"),
+            ]
+        if new:
+            async_add_entities(new)
+
+    add_ups()
+    entry.async_on_unload(manager.async_add_listener(add_ups))
 
 
 class LastSeenSensor(NasEntity, SensorEntity):
@@ -68,8 +90,54 @@ class UpdatesSensor(NasEntity, SensorEntity):
         return self.record.get("updates")
 
 
+class UpsStatusSensor(NasEntity, SensorEntity):
+    _attr_name = "UPS status"
+    _attr_icon = "mdi:power-plug-battery"
+
+    @property
+    def native_value(self) -> str | None:
+        return self.record.get("ups_status")
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        return {"model": self.record.get("ups_model")}
+
+
+class UpsChargeSensor(NasEntity, SensorEntity):
+    _attr_name = "UPS charge"
+    _attr_device_class = SensorDeviceClass.BATTERY
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float | None:
+        return self.record.get("ups_charge")
+
+
+class UpsRuntimeSensor(NasEntity, SensorEntity):
+    _attr_name = "UPS runtime"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> int | None:
+        return self.record.get("ups_runtime")
+
+
+class UpsLoadSensor(NasEntity, SensorEntity):
+    _attr_name = "UPS load"
+    _attr_icon = "mdi:gauge"
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self) -> float | None:
+        return self.record.get("ups_load")
+
+
 class ProblemsSensor(SummaryEntity, SensorEntity):
-    """Number of NAS devices that are offline, unmounted or low on space."""
+    """Number of NAS devices that are offline, unmounted, low on space or on battery."""
 
     _attr_name = "Problems"
     _attr_icon = "mdi:nas"

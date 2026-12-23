@@ -14,8 +14,9 @@ Each NAS is a device with:
 | DSM version | Version the NAS reports |
 | Pending updates / Update available | DSM and package updates |
 | Volume problem | The data volume is not mounted |
+| On battery, UPS status, charge, runtime, load | Only for a NAS with a USB battery backup |
 
-A **Problems** sensor counts NAS devices that are offline, unmounted or low on space. Its attributes list them, plus a combined updates message and any hostnames waiting for approval.
+A **Problems** sensor counts NAS devices that are offline, unmounted, low on space or on battery. Its attributes list them, plus a combined updates message and any hostnames waiting for approval.
 
 ## Events
 
@@ -29,6 +30,10 @@ Use these as automation triggers to send whatever notifications you like.
 | `synology_heartbeat_volume_problem` | `nas_id`, `name` |
 | `synology_heartbeat_low_space` | `nas_id`, `name`, `free_percent` |
 | `synology_heartbeat_new_nas` | `hostname` |
+| `synology_heartbeat_on_battery` | `nas_id`, `name`, `charge`, `runtime_minutes` |
+| `synology_heartbeat_power_restored` | `nas_id`, `name`, `charge`, `runtime_minutes` |
+
+Battery events depend on the script's schedule: an outage shorter than the interval can be missed.
 
 ## Install
 

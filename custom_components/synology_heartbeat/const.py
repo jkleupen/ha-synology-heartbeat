@@ -23,6 +23,8 @@ EVENT_UPDATES = f"{DOMAIN}_updates"
 EVENT_VOLUME_PROBLEM = f"{DOMAIN}_volume_problem"
 EVENT_LOW_SPACE = f"{DOMAIN}_low_space"
 EVENT_NEW_NAS = f"{DOMAIN}_new_nas"
+EVENT_ON_BATTERY = f"{DOMAIN}_on_battery"
+EVENT_POWER_RESTORED = f"{DOMAIN}_power_restored"
 
 PACKAGE_NAMES = {
     "ActiveBackup-GSuite": "Active Backup for Google Workspace",
